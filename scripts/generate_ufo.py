@@ -239,14 +239,19 @@ def convert(source, destination, data_url, ratio):
 
     # Add room around the calendar while keeping the original coordinate system.
     view = root.get('viewBox')
+
     if view:
         vx, vy, vw, vh = map(float, re.split(r'[\s,]+', view.strip()))
+
         pad = 28
-        root.set('viewBox', f'{vx-pad} {vy-pad} {vw+2*pad} {vh+2*pad}')
+        pad_top = 12
+
+        root.set('viewBox', f'{vx-pad} {vy-pad_top} {vw+2*pad} {vh+pad_top+pad}')
         root.set('width', str(vw + 2 * pad))
-        root.set('height', str(vh + 2 * pad))
+        root.set('height', str(vh + pad_top + pad))
 
     tree.write(destination, encoding='utf-8', xml_declaration=True)
+
     print(f'{destination}: {len(events)} consumption pulses, {duration} ms cycle')
 
     if not events:
