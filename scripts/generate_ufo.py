@@ -1,405 +1,240 @@
-import os
-import io
-import math
-import json
-import urllib.request
-from datetime import datetime
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+import base64
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
 
 # =========================
 # SETTINGS
 # =========================
-CELL = 16
-GAP = 4
-ROWS = 7
-COLS = 53
 
-MARGIN_X = 28
-MARGIN_Y = 24
+PILOT_PATH = Path("assets/pilot.png")
+DIST_DIR = Path("dist")
 
-GRID_W = COLS * (CELL + GAP) - GAP
-GRID_H = ROWS * (CELL + GAP) - GAP
+SVG_NS = "http://www.w3.org/2000/svg"
+XLINK_NS = "http://www.w3.org/1999/xlink"
 
-WIDTH = MARGIN_X * 2 + GRID_W
-HEIGHT = 220
-
-FRAMES = 48
-FRAME_DURATION = 80  # ms, швидше ніж попередній варіант
-
-DIST_DIR = "dist"
-ASSETS_DIR = "assets"
-PILOT_PATH = os.path.join(ASSETS_DIR, "pilot.png")
-
-DARK_BG = "#0d1117"
-LIGHT_BG = "#ffffff"
-
-# GitHub-like colors
-DARK_EMPTY = "#161b22"
-LIGHT_EMPTY = "#ebedf0"
-
-DARK_LEVELS = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]
-LIGHT_LEVELS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
+ET.register_namespace("", SVG_NS)
+ET.register_namespace("xlink", XLINK_NS)
 
 
 # =========================
-# HELPERS
+# LOAD ORIGINAL PHOTO
 # =========================
-def ensure_dirs():
-    os.makedirs(DIST_DIR, exist_ok=True)
 
+def load_pilot():
+    if not PILOT_PATH.exists():
+        raise FileNotFoundError("assets/pilot.png not found")
 
-def clamp(value, min_value, max_value):
-    return max(min_value, min(value, max_value))
+    encoded = base64.b64encode(
+        PILOT_PATH.read_bytes()
+    ).decode("ascii")
 
-
-def github_color(level, dark=True):
-    levels = DARK_LEVELS if dark else LIGHT_LEVELS
-    return levels[clamp(level, 0, 4)]
-
-
-def get_env(name, default=""):
-    return os.environ.get(name, default)
+    return f"data:image/png;base64,{encoded}"
 
 
 # =========================
-# FETCH REAL CONTRIBUTIONS
+# CREATE UFO
 # =========================
-def fetch_contributions():
-    username = get_env("GITHUB_REPOSITORY_OWNER")
-    token = get_env("GITHUB_TOKEN")
 
-    if not username or not token:
-        if get_env("GITHUB_ACTIONS") == "true":
-            raise RuntimeError("Missing GitHub credentials")
+def create_ufo(pilot, cx, cy, scale):
+    markup = f"""
+    <g xmlns="{SVG_NS}"
+       xmlns:xlink="{XLINK_NS}"
+       class="s s0">
 
-        return demo_contributions()
+      <g transform="translate({cx} {cy}) scale({scale})">
 
-    query = """
-    query($login: String!) {
-      user(login: $login) {
-        contributionsCollection {
-          contributionCalendar {
-            weeks {
-              contributionDays {
-                contributionCount
-                contributionLevel
-                date
-                weekday
-              }
-            }
-          }
-        }
-      }
-    }
+        <defs>
+          <linearGradient id="ufo-metal" x2="0" y2="1">
+            <stop offset="0" stop-color="#94a3b8"/>
+            <stop offset="0.45" stop-color="#334155"/>
+            <stop offset="1" stop-color="#0f172a"/>
+          </linearGradient>
+
+          <linearGradient id="ufo-glass" x2="1" y2="1">
+            <stop offset="0" stop-color="#bae6fd"
+                  stop-opacity="0.45"/>
+            <stop offset="1" stop-color="#0284c7"
+                  stop-opacity="0.15"/>
+          </linearGradient>
+
+          <clipPath id="ufo-cabin">
+            <path d="M-8 0 A8 10 0 0 1 8 0 Z"/>
+          </clipPath>
+
+          <filter id="ufo-glow"
+                  x="-100%" y="-100%"
+                  width="300%" height="300%">
+            <feGaussianBlur stdDeviation="1.2"/>
+          </filter>
+        </defs>
+
+        <!-- Glass cabin -->
+        <path d="M-9 1 A9 12 0 0 1 9 1 Z"
+              fill="#0f2236"
+              stroke="#7dd3fc"
+              stroke-width="0.8"/>
+
+        <!-- Original pilot photo -->
+        <image x="-6.5" y="-10.5"
+               width="13" height="13"
+               xlink:href="{pilot}"
+               preserveAspectRatio="xMidYMid meet"
+               clip-path="url(#ufo-cabin)"/>
+
+        <!-- Glass reflection -->
+        <path d="M-9 1 A9 12 0 0 1 9 1 Z"
+              fill="url(#ufo-glass)"/>
+
+        <path d="M-6 -5 Q-5 -9 -2 -10"
+              fill="none"
+              stroke="#e0f2fe"
+              stroke-opacity="0.7"
+              stroke-width="0.7"
+              stroke-linecap="round"/>
+
+        <!-- Main UFO body -->
+        <ellipse cx="0" cy="3.5"
+                 rx="17" ry="5.5"
+                 fill="url(#ufo-metal)"
+                 stroke="#64748b"
+                 stroke-width="0.5"/>
+
+        <ellipse cx="0" cy="1.5"
+                 rx="17" ry="3.8"
+                 fill="#334155"
+                 stroke="#94a3b8"
+                 stroke-width="0.5"/>
+
+        <!-- Soft cyan glow -->
+        <path d="M-16 4 Q0 12 16 4"
+              fill="none"
+              stroke="#00d9ff"
+              stroke-width="2.5"
+              filter="url(#ufo-glow)"/>
+
+        <!-- Sharp neon outline -->
+        <path d="M-16 4 Q0 12 16 4"
+              fill="none"
+              stroke="#38dfff"
+              stroke-width="1"
+              stroke-linecap="round"/>
+
+        <!-- Bottom light -->
+        <ellipse cx="0" cy="8"
+                 rx="4.5" ry="1"
+                 fill="#67e8f9"/>
+
+      </g>
+    </g>
     """
 
-    payload = json.dumps({
-        "query": query,
-        "variables": {"login": username}
-    }).encode("utf-8")
-
-    req = urllib.request.Request(
-        "https://api.github.com/graphql",
-        data=payload,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-            "User-Agent": "github-ufo-generator"
-        },
-        method="POST"
-    )
-
-    with urllib.request.urlopen(req, timeout=30) as response:
-        data = json.loads(response.read().decode("utf-8"))
-
-    if data.get("errors"):
-        raise RuntimeError(str(data["errors"]))
-
-    weeks = data["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
-
-    level_map = {
-        "NONE": 0,
-        "FIRST_QUARTILE": 1,
-        "SECOND_QUARTILE": 2,
-        "THIRD_QUARTILE": 3,
-        "FOURTH_QUARTILE": 4,
-    }
-
-    grid = []
-
-    for week in weeks:
-        column = [
-            {"count": 0, "level": 0, "date": ""}
-            for _ in range(ROWS)
-        ]
-
-        for day in week["contributionDays"]:
-            column[day["weekday"]] = {
-                "count": day["contributionCount"],
-                "level": level_map.get(day["contributionLevel"], 0),
-                "date": day["date"],
-            }
-
-        grid.append(column)
-
-    while len(grid) < COLS:
-        grid.insert(0, [
-            {"count": 0, "level": 0, "date": ""}
-            for _ in range(ROWS)
-        ])
-
-    return grid[-COLS:]
+    return ET.fromstring(markup)
 
 
 # =========================
-# PILOT IMAGE
+# REPLACE SNAKE WITH UFO
 # =========================
-def load_pilot():
-    if not os.path.exists(PILOT_PATH):
-        raise FileNotFoundError(
-            f"Не знайдено {PILOT_PATH}. "
-            f"Переконайся, що файл існує і називається pilot.png"
+
+def convert_svg(source, destination, pilot):
+    tree = ET.parse(source)
+    root = tree.getroot()
+
+    snake_parts = []
+    head = None
+
+    for parent in root.iter():
+        for element in list(parent):
+            classes = element.get("class", "").split()
+
+            if "s" not in classes:
+                continue
+
+            if any(re.fullmatch(r"s\d+", c) for c in classes):
+                snake_parts.append((parent, element))
+
+                if "s0" in classes:
+                    head = element
+
+    if head is None:
+        raise RuntimeError(
+            "Original snake head (s0) not found"
         )
 
-    pilot = Image.open(PILOT_PATH).convert("RGBA")
+    # Original snake head position
+    x = float(head.get("x", "0"))
+    y = float(head.get("y", "0"))
 
-    # Робимо квадрат
-    size = min(pilot.size)
-    left = (pilot.width - size) // 2
-    top = (pilot.height - size) // 2
-    pilot = pilot.crop((left, top, left + size, top + size))
+    width = float(head.get("width", "14"))
+    height = float(head.get("height", "14"))
 
-    pilot = pilot.resize((74, 74), Image.LANCZOS)
+    cx = x + width / 2
+    cy = y + height / 2
 
-    # кругла маска
-    mask = Image.new("L", pilot.size, 0)
-    draw = ImageDraw.Draw(mask)
-    draw.ellipse((0, 0, pilot.size[0] - 1, pilot.size[1] - 1), fill=255)
+    # UFO size
+    scale = width / 14 * 0.85
 
-    result = Image.new("RGBA", pilot.size, (0, 0, 0, 0))
-    result.paste(pilot, (0, 0), mask)
+    # Keep original movement and remove snake body
+    for parent, element in snake_parts:
+        if element is head:
+            index = list(parent).index(element)
+            parent.remove(element)
 
-    return result
+            ufo = create_ufo(pilot, cx, cy, scale)
+            parent.insert(index, ufo)
+        else:
+            parent.remove(element)
 
+    # Extra space to prevent clipping
+    viewbox = root.get("viewBox")
 
-# =========================
-# UFO DRAWING
-# =========================
-def create_ufo_sprite(pilot_img):
-    w, h = 140, 90
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
+    if viewbox:
+        values = [
+            float(value)
+            for value in re.split(r"[\s,]+", viewbox.strip())
+        ]
 
-    # glow
-    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    gdraw = ImageDraw.Draw(glow)
-    gdraw.ellipse((25, 36, 115, 68), fill=(0, 210, 255, 90))
-    gdraw.ellipse((44, 8, 96, 52), fill=(0, 180, 255, 70))
-    glow = glow.filter(ImageFilter.GaussianBlur(10))
-    img.alpha_composite(glow)
+        if len(values) == 4:
+            vx, vy, vw, vh = values
+            padding = 16
 
-    # body shadow
-    draw.ellipse((24, 38, 116, 64), fill=(30, 45, 70, 255))
-
-    # neon ring
-    draw.ellipse((22, 40, 118, 60), fill=(70, 230, 255, 255))
-    draw.ellipse((26, 42, 114, 56), fill=(28, 35, 48, 255))
-
-    # dome
-    dome = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ddraw = ImageDraw.Draw(dome)
-    ddraw.ellipse((42, 8, 98, 56), fill=(120, 190, 255, 60), outline=(130, 220, 255, 180), width=2)
-    dome = dome.filter(ImageFilter.GaussianBlur(0.5))
-    img.alpha_composite(dome)
-
-    # paste pilot into dome
-    px = (w - pilot_img.width) // 2
-    py = 12
-    img.alpha_composite(pilot_img, (px, py))
-
-    # under light
-    beam = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    bdraw = ImageDraw.Draw(beam)
-    bdraw.ellipse((48, 58, 92, 76), fill=(0, 220, 255, 120))
-    beam = beam.filter(ImageFilter.GaussianBlur(10))
-    img.alpha_composite(beam)
-
-    return img
-
-
-# =========================
-# GRID / PATH
-# =========================
-def cell_position(col, row):
-    x = MARGIN_X + col * (CELL + GAP)
-    y = MARGIN_Y + row * (CELL + GAP)
-    return x, y
-
-
-def build_active_path(grid):
-    active = []
-    for col in range(COLS):
-        for row in range(ROWS):
-            if grid[col][row]["level"] > 0:
-                x, y = cell_position(col, row)
-                active.append((x + CELL // 2, y + CELL // 2))
-
-    if not active:
-        # якщо активності нема — летимо по середній лінії
-        for col in range(COLS):
-            x, y = cell_position(col, 3)
-            active.append((x + CELL // 2, y + CELL // 2))
-
-    return active
-
-
-def interpolate_path(points, steps):
-    if len(points) == 1:
-        return [points[0]] * steps
-
-    result = []
-    total_segments = len(points) - 1
-
-    for i in range(steps):
-        t = i / max(steps - 1, 1)
-        pos = t * total_segments
-        idx = min(int(pos), total_segments - 1)
-        local_t = pos - idx
-
-        x1, y1 = points[idx]
-        x2, y2 = points[idx + 1]
-
-        # smoothstep
-        s = local_t * local_t * (3 - 2 * local_t)
-
-        x = x1 + (x2 - x1) * s
-        y = y1 + (y2 - y1) * s
-        result.append((x, y))
-
-    return result
-
-
-# =========================
-# DRAW FRAME
-# =========================
-def draw_grid(base, grid, dark=True, collected_index=0):
-    draw = ImageDraw.Draw(base)
-    empty_color = DARK_EMPTY if dark else LIGHT_EMPTY
-
-    # path threshold: скільки клітинок уже "зібрали"
-    active_seen = 0
-
-    for col in range(COLS):
-        for row in range(ROWS):
-            x, y = cell_position(col, row)
-            level = grid[col][row]["level"]
-
-            color = empty_color
-
-            if level > 0:
-                if active_seen <= collected_index:
-                    color = github_color(level, dark)
-                else:
-                    color = empty_color
-                active_seen += 1
-
-            draw.rounded_rectangle(
-                (x, y, x + CELL, y + CELL),
-                radius=4,
-                fill=color
+            root.set(
+                "viewBox",
+                f"{vx-padding} {vy-padding} "
+                f"{vw+padding*2} {vh+padding*2}"
             )
 
-
-def draw_trail(base, positions, current_index):
-    trail = Image.new("RGBA", base.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(trail)
-
-    start = max(0, current_index - 8)
-    points = positions[start:current_index + 1]
-
-    for i in range(1, len(points)):
-        alpha = int(180 * (i / len(points)))
-        width = int(2 + 6 * (i / len(points)))
-        draw.line([points[i - 1], points[i]], fill=(0, 200, 255, alpha), width=width)
-
-    trail = trail.filter(ImageFilter.GaussianBlur(6))
-    base.alpha_composite(trail)
-
-
-def draw_ufo(base, ufo, x, y, angle=0):
-    rotated = ufo.rotate(angle, resample=Image.BICUBIC, expand=True)
-    px = int(x - rotated.width / 2)
-    py = int(y - rotated.height / 2 - 10)
-    base.alpha_composite(rotated, (px, py))
-
-
-def create_frame(grid, positions, ufo_sprite, frame_index, dark=True):
-    bg = DARK_BG if dark else LIGHT_BG
-    frame = Image.new("RGBA", (WIDTH, HEIGHT), bg)
-
-    draw_grid(frame, grid, dark=dark, collected_index=frame_index)
-    draw_trail(frame, positions, frame_index)
-
-    x, y = positions[frame_index]
-
-    # невеликий нахил тарілки за напрямком
-    angle = 0
-    if frame_index < len(positions) - 1:
-        nx, ny = positions[frame_index + 1]
-        angle = clamp((ny - y) * 0.8, -18, 18)
-
-    draw_ufo(frame, ufo_sprite, x, y, angle=angle)
-
-    return frame
-
-
-# =========================
-# GENERATE FILES
-# =========================
-def save_gif(frames, path):
-    frames[0].save(
-        path,
-        save_all=True,
-        append_images=frames[1:],
-        optimize=False,
-        duration=FRAME_DURATION,
-        loop=0,
-        disposal=2
+    tree.write(
+        destination,
+        encoding="utf-8",
+        xml_declaration=True
     )
 
-
-def save_preview_png(frame, path):
-    frame.save(path, format="PNG")
+    print(f"Created: {destination}")
 
 
-def generate_theme(grid, dark=True):
-    pilot = load_pilot()
-    ufo = create_ufo_sprite(pilot)
-    path_points = build_active_path(grid)
-    positions = interpolate_path(path_points, FRAMES)
-
-    frames = []
-    for i in range(FRAMES):
-        frame = create_frame(grid, positions, ufo, i, dark=dark)
-        frames.append(frame)
-
-    return frames
-
+# =========================
+# GENERATE DARK AND LIGHT
+# =========================
 
 def main():
-    ensure_dirs()
-    grid = fetch_contributions()
+    DIST_DIR.mkdir(exist_ok=True)
 
-    dark_frames = generate_theme(grid, dark=True)
-    light_frames = generate_theme(grid, dark=False)
+    pilot = load_pilot()
 
-    save_gif(dark_frames, os.path.join(DIST_DIR, "github-ufo-dark.gif"))
-    save_gif(light_frames, os.path.join(DIST_DIR, "github-ufo.gif"))
+    convert_svg(
+        "temp/snake-dark.svg",
+        DIST_DIR / "github-ufo-dark.svg",
+        pilot
+    )
 
-    save_preview_png(dark_frames[-1], os.path.join(DIST_DIR, "github-ufo-dark.png"))
-    save_preview_png(light_frames[-1], os.path.join(DIST_DIR, "github-ufo.png"))
+    convert_svg(
+        "temp/snake.svg",
+        DIST_DIR / "github-ufo.svg",
+        pilot
+    )
 
-    print("Done! Files generated in dist/")
+    print("UFO animation generated successfully!")
 
 
 if __name__ == "__main__":

@@ -8,36 +8,36 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: ufo-activity
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Generate original snake animation
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            temp/snake.svg
+            temp/snake-dark.svg?palette=github-dark
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Pillow
-        run: python -m pip install 'Pillow>=11,<13'
-
-      - name: Generate UFO animation
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate UFO SVG
         run: python scripts/generate_ufo.py
 
-      - name: Publish UFO GIFs
+      - name: Publish UFO animation
         uses: crazy-max/ghaction-github-pages@v5
         with:
           target_branch: ufo-output
           build_dir: dist
-          keep_history: true
-          allow_empty_commit: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
