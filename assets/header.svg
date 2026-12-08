@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="900" height="390"
-     viewBox="0 0 900 390">
+    width="900" height="370"
+    viewBox="0 0 900 370"
 
   <defs>
     <linearGradient id="background"
@@ -376,17 +376,6 @@
                V9L4 22L0 19L3 15Z"/>
 
     </g>
-
-    <!-- Technology names -->
-
-    <text x="450" y="381"
-          text-anchor="middle"
-          font-family="monospace"
-          font-size="12"
-          letter-spacing="1"
-          fill="#8b949e">
-      HTML5 · CSS3 · JavaScript · VS Code
-    </text>
 
   </g>
 
