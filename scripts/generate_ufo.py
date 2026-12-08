@@ -76,12 +76,12 @@ def create_ufo(pilot, cx, cy, scale):
               stroke-width="0.8"/>
 
         <!-- Original pilot photo -->
-        <image x="-6.5" y="-10.5"
-               width="13" height="13"
-               xlink:href="{pilot}"
-               preserveAspectRatio="xMidYMid meet"
-               clip-path="url(#ufo-cabin)"/>
-
+        <image x="-7" y="-12"
+       width="14" height="14"
+       href="{pilot}"
+       xlink:href="{pilot}"
+       preserveAspectRatio="xMidYMid meet"
+       opacity="1"/>
         <!-- Glass reflection -->
         <path d="M-9 1 A9 12 0 0 1 9 1 Z"
               fill="url(#ufo-glass)"/>
