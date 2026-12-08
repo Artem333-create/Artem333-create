@@ -1,0 +1,393 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="900" height="390"
+     viewBox="0 0 900 390">
+
+  <defs>
+    <linearGradient id="background"
+                    x1="0%" y1="0%"
+                    x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="55%" stop-color="#161b22"/>
+      <stop offset="100%" stop-color="#0e3020"/>
+    </linearGradient>
+
+    <pattern id="grid"
+             width="45" height="45"
+             patternUnits="userSpaceOnUse">
+      <path d="M45 0H0V45"
+            fill="none"
+            stroke="#30363d"
+            stroke-width="1"/>
+    </pattern>
+
+    <clipPath id="rounded">
+      <rect width="900" height="220" rx="28"/>
+    </clipPath>
+
+    <filter id="glow"
+            x="-50%" y="-100%"
+            width="200%" height="300%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+
+    <clipPath id="typing-clip">
+      <rect class="typing"
+            width="480" height="45"/>
+    </clipPath>
+  </defs>
+
+  <!-- ANIMATIONS -->
+
+  <style>
+    .banner {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: unfold 1.3s ease-out both;
+    }
+
+    .cell {
+      animation: pulse 3.5s ease-in-out infinite;
+    }
+
+    .wire {
+      animation: wire 3s ease-in-out infinite;
+    }
+
+    .typing {
+      transform-box: fill-box;
+      transform-origin: left center;
+      animation: typing 7s steps(32, end) infinite;
+    }
+
+    .cursor {
+      animation:
+        move 7s steps(32, end) infinite,
+        blink 0.8s step-end infinite;
+    }
+
+    .tech {
+      animation: appear 1.6s ease-out both;
+    }
+
+    @keyframes unfold {
+      from {
+        transform: scaleX(0);
+        opacity: 0;
+      }
+      to {
+        transform: scaleX(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 0.06;
+      }
+      50% {
+        opacity: 0.65;
+      }
+    }
+
+    @keyframes wire {
+      0%, 100% {
+        opacity: 0.3;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes typing {
+      0%, 12% {
+        transform: scaleX(0);
+      }
+      65%, 100% {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes move {
+      0%, 12% {
+        transform: translateX(0);
+      }
+      65%, 100% {
+        transform: translateX(480px);
+      }
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .banner, .cell, .wire, .typing,
+      .cursor, .tech {
+        animation: none;
+      }
+
+      .cursor {
+        transform: translateX(480px);
+      }
+
+      .cell {
+        opacity: 0.2;
+      }
+    }
+  </style>
+
+  <!-- MAIN BANNER -->
+
+  <g class="banner">
+
+    <rect width="900"
+          height="220"
+          rx="28"
+          fill="url(#background)"/>
+
+    <g clip-path="url(#rounded)">
+
+      <!-- Background grid -->
+
+      <rect width="900"
+            height="220"
+            fill="url(#grid)"/>
+
+      <!-- Animated green squares -->
+
+      <g fill="#26a641">
+
+        <rect class="cell"
+              x="0" y="45"
+              width="45" height="45"/>
+
+        <rect class="cell"
+              x="90" y="0"
+              width="45" height="45"
+              style="animation-delay:-1.5s"/>
+
+        <rect class="cell"
+              x="45" y="180"
+              width="45" height="45"
+              style="animation-delay:-2s"/>
+
+        <rect class="cell"
+              x="180" y="135"
+              width="45" height="45"
+              style="animation-delay:-0.7s"/>
+
+        <rect class="cell"
+              x="765" y="45"
+              width="45" height="45"
+              style="animation-delay:-0.8s"/>
+
+        <rect class="cell"
+              x="855" y="135"
+              width="45" height="45"
+              style="animation-delay:-2.7s"/>
+
+        <rect class="cell"
+              x="720" y="180"
+              width="45" height="45"
+              style="animation-delay:-1.4s"/>
+
+        <rect class="cell"
+              x="810" y="0"
+              width="45" height="45"
+              style="animation-delay:-2.2s"/>
+
+      </g>
+
+      <!-- Neon circuit lines -->
+
+      <g class="wire"
+         fill="none"
+         stroke="#39d353"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+
+        <g filter="url(#glow)" stroke-width="5">
+          <path d="M0 45H75L110 80H155"/>
+          <path d="M900 45H825L790 80H745"/>
+          <path d="M0 185H65L105 145H155"/>
+          <path d="M900 185H835L795 145H745"/>
+        </g>
+
+        <g stroke-width="2">
+          <path d="M0 45H75L110 80H155"/>
+          <path d="M900 45H825L790 80H745"/>
+          <path d="M0 185H65L105 145H155"/>
+          <path d="M900 185H835L795 145H745"/>
+        </g>
+
+      </g>
+
+    </g>
+
+    <!-- NAME -->
+
+    <text x="450" y="95"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="66"
+          font-weight="bold"
+          fill="#f0f6fc">
+      Artem Volianiuk
+    </text>
+
+    <!-- SPECIALITY -->
+
+    <text x="450" y="139"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="24"
+          fill="#7ee787">
+      Aspiring Full Stack Developer
+    </text>
+
+    <!-- MOTTO -->
+
+    <text x="450" y="183"
+          text-anchor="middle"
+          font-family="monospace"
+          font-size="14"
+          letter-spacing="5"
+          fill="#8b949e">
+      LEARN. BUILD. REPEAT.
+    </text>
+
+  </g>
+
+  <!-- ANIMATED TERMINAL -->
+
+  <rect y="230"
+        width="900" height="60"
+        rx="12"
+        fill="#0d1117"
+        stroke="#21262d"/>
+
+  <text x="175" y="268"
+        font-family="monospace"
+        font-size="25"
+        fill="#39d353">
+    ❯
+  </text>
+
+  <g transform="translate(210 238)">
+
+    <text x="0" y="30"
+          textLength="480"
+          lengthAdjust="spacingAndGlyphs"
+          font-family="monospace"
+          font-size="25"
+          fill="#39d353"
+          clip-path="url(#typing-clip)">Full Stack Developer in training</text>
+
+    <rect class="cursor"
+          x="0" y="8"
+          width="2"
+          height="26"
+          fill="#39d353"/>
+
+  </g>
+
+  <!-- TECHNOLOGIES -->
+
+  <g class="tech">
+
+    <text x="450" y="314"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="17"
+          font-weight="600"
+          fill="#f0f6fc">
+      Languages and Tools I Use
+    </text>
+
+    <!-- HTML5 -->
+
+    <g transform="translate(352 329)"
+       stroke="#39d353"
+       stroke-width="1.5"
+       stroke-linejoin="round"
+       fill="none">
+
+      <path d="M2 1H26L23 24L14 28L5 24Z"/>
+
+      <path d="M8 7H20L19 12H9L10 17
+               H18L17 21L14 22L10 21"/>
+
+    </g>
+
+    <!-- CSS3 -->
+
+    <g transform="translate(408 329)"
+       stroke="#39d353"
+       stroke-width="1.5"
+       stroke-linejoin="round"
+       fill="none">
+
+      <path d="M2 1H26L23 24L14 28L5 24Z"/>
+
+      <path d="M8 7H20L11 13H19
+               L17 21L14 22L9 20"/>
+
+    </g>
+
+    <!-- JavaScript -->
+
+    <g transform="translate(464 329)">
+
+      <rect width="28" height="28"
+            rx="5"
+            fill="none"
+            stroke="#39d353"
+            stroke-width="1.5"/>
+
+      <text x="14" y="20"
+            text-anchor="middle"
+            font-family="Arial, sans-serif"
+            font-weight="bold"
+            font-size="15"
+            fill="#39d353">
+        JS
+      </text>
+
+    </g>
+
+    <!-- VS Code -->
+
+    <g transform="translate(520 329)"
+       fill="#39d353">
+
+      <path d="M21 0L28 4V24L21 28
+               L2 13L0 9L4 6L21 19
+               V9L4 22L0 19L3 15Z"/>
+
+    </g>
+
+    <!-- Technology names -->
+
+    <text x="450" y="381"
+          text-anchor="middle"
+          font-family="monospace"
+          font-size="12"
+          letter-spacing="1"
+          fill="#8b949e">
+      HTML5 · CSS3 · JavaScript · VS Code
+    </text>
+
+  </g>
+
+</svg>
