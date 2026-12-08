@@ -19,7 +19,7 @@ DIST = Path('dist')
 UFO_CELLS = 3.6
 
 # Slow the whole animation a little
-SLOWDOWN = 1.18
+SLOWDOWN = 1.32
 
 KEYFRAMES = re.compile(
     r'@(?:-webkit-)?keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}'
